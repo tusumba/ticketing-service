@@ -1,3 +1,5 @@
+import uuid
+
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -16,6 +18,10 @@ class Settings(BaseSettings):
     rabbitmq_url: SecretStr
     outbox_poll_seconds: float = Field(default=1.0, gt=0)
     events_url: str = "http://events:8000"
+    # Кеш ответов прав Events (tusumba-common); без адреса клиент прав ходит в Events без кеша.
+    redis_url: SecretStr | None = None
+    # Заглушка друзей до подключения Identity в Спринте 3: {"<user_id>": ["<friend_id>", ...]}.
+    friends_stub: dict[uuid.UUID, list[uuid.UUID]] = Field(default_factory=dict)
 
     @field_validator("database_url")
     @classmethod
