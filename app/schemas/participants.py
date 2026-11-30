@@ -20,3 +20,18 @@ class ParticipantPage(BaseModel):
     total: int
     page: int
     size: int
+
+
+class FriendGoing(BaseModel):
+    """Друг, который идёт на мероприятие. Имя клиент получает у Identity по user_id."""
+
+    user_id: uuid.UUID
+    status: RegistrationStatus
+    source: RegistrationSource
+
+
+class FriendGoingPage(BaseModel):
+    items: list[FriendGoing]
+    total: int
+    page: int
+    size: int
