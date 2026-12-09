@@ -148,13 +148,16 @@
    (`SELECT ... FOR UPDATE SKIP LOCKED`), они переходят в `reserved`, создаются `reservations` (`pending`,
    `expires_at` = сейчас + 15 минут) и `payments` (`created`). После транзакции платёж создаётся
    у провайдера (двухстадийная оплата), `payments.status` → `pending`.
-2. Webhook: статус платежа запрашивается у провайдера. `authorized` при покупке `pending` - capture,
+2. Webhook под блокировкой покупки запрашивает статус платежа у провайдера. При покупке `pending`
+   и платеже `authorized` начинает capture только при `now < expires_at`. Если платёж уже
+   `succeeded`, завершает выдачу без повторного capture независимо от дедлайна. В одной транзакции
    `payments.status` → `succeeded`, `reservations.status` → `paid`, билеты → `sold`, создаётся `registrations`
    (`source = ticket`; если запись уже есть, вторая не создаётся), обновляется `sales_stats`,
    публикуется `TicketPurchased`. `authorized` при покупке не в `pending` - платёж отменяется у провайдера.
-3. Webhook об отмене: `payments.status` → `cancelled`, `reservations.status` → `failed`, билеты → `available`.
-4. Фоновая задача: резервы `pending` с прошедшим `expires_at` - статус платежа запрашивается у провайдера;
-   если оплаты нет, `reservations.status` → `expired`, `payments.status` → `cancelled`, билеты → `available`.
+3. При подтверждённой отмене платежа покупка `pending` переходит в `failed` до дедлайна
+   или в `expired` начиная с `expires_at`, платёж → `cancelled`, билеты → `available`.
+4. С момента `expires_at` webhook и фоновая задача отменяют авторизацию. Если результат
+   списания неизвестен, билеты остаются в резерве до сверки с провайдером (см. сценарий 4).
 
 ## API
 
