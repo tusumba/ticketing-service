@@ -4,8 +4,8 @@
 Источник: [архитектура Tusumba](https://ai.nsu.ru/projects/tusumba/wiki/Архитектура),
 раздел «Ticketing & Payments (ticketing_db)».
 
-Таблицы продажи (`ticket_sales_settings`, `tickets`, `reservations`, `payments`, `sales_stats`) - черновик,
-реализация в Спринте 3. Суммы хранятся в копейках (`integer`), валюта - `RUB`.
+Настройки продажи и билеты хранятся в `ticket_sales_settings` и `tickets`. Таблицы покупок, платежей
+и статистики запланированы на Спринт 3. Суммы хранятся в копейках (`integer`), валюта - `RUB`.
 
 ## registrations
 
@@ -50,8 +50,8 @@
 |---|---|---|
 | id | uuid | PK |
 | event_id | uuid | FK → ticket_sales_settings.event_id |
-| status | enum (available, reserved, sold) | |
-| reservation_id | uuid, null | FK → reservations.id |
+| status | varchar | CHECK: available, reserved, sold |
+| reservation_id | uuid, null | Связь с reservations после реализации покупки |
 | owner_id | uuid, null | |
 | code | text, null | UNIQUE |
 | price_amount | integer, null | |
@@ -145,8 +145,8 @@
 | GET /v1/tickets/{id} | Билет | Владелец билета |
 | GET /v1/events/{id}/participants | Список участников | Владелец, администратор мероприятия |
 | GET /v1/events/{id}/friends-going | Кто из друзей идёт | Пользователь |
-| GET /v1/events/{id}/ticket-settings | Настройки продажи (черновик) | Пользователь |
-| PUT /v1/events/{id}/ticket-settings | Настройка продажи (черновик) | Владелец, администратор мероприятия |
+| GET /v1/events/{id}/ticket-settings | Настройки продажи | Пользователь |
+| PUT /v1/events/{id}/ticket-settings | Настройка продажи | Владелец, администратор мероприятия |
 | POST /v1/events/{id}/purchases | Покупка билетов (черновик) | Пользователь |
 | GET /v1/purchases/{id} | Статус покупки (черновик) | Покупатель |
 | POST /webhooks/payments | Уведомление провайдера (черновик) | Платёжный провайдер, проверка подписи |
