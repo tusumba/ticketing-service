@@ -8,6 +8,7 @@ from tusumba_common import install_error_handlers
 
 from app.api import health, internal, v1
 from app.clients.events import EventsClient
+from app.clients.friends import StubFriends
 from app.clients.permissions import create_permissions_client, create_redis
 from app.db import create_engine, create_sessionmaker
 from app.events import publish_pending
@@ -54,6 +55,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(title=settings.service_name, lifespan=lifespan)
     app.state.settings = settings
+    app.state.friends = StubFriends(settings.friends_stub)
     install_error_handlers(app)
     app.add_middleware(RequestIdMiddleware)
     app.include_router(health.router)
