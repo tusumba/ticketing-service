@@ -30,5 +30,7 @@ async def payment_webhook(
     client: Annotated[httpx.AsyncClient, Depends(get_yookassa_client)],
 ) -> Response:
     payment = await verify_notification(client, await request.body())
-    logger.info("Принят тестовый вебхук ЮKassa: payment_id=%s status=%s", payment.id, payment.status)
+    logger.info(
+        "Принят тестовый вебхук ЮKassa: payment_id=%s status=%s", payment.id, payment.status
+    )
     return Response()
