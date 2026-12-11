@@ -1,15 +1,17 @@
-"""Друзья пользователя для «кто из друзей идёт» (#18118).
+"""Подтверждённые друзья пользователя из GET /internal/users/{id}/friends в Identity."""
 
-Источник друзей - identity-service, GET /internal/users/{id}/friends (openapi-internal Identity).
-Эндпоинт там появится в Спринте 3, до этого сервис работает на заглушке StubFriends.
-Клиент Identity в Спринте 3 реализует тот же протокол FriendsSource, остальной код не меняется.
-"""
-
+import logging
 import uuid
-from collections.abc import Mapping, Sequence
 from typing import Annotated, Protocol
 
+import httpx
 from fastapi import Depends, Request
+from pydantic import BaseModel, ValidationError
+from tusumba_common import ApiError, InternalClient
+
+logger = logging.getLogger(__name__)
+
+UNAVAILABLE = ("service_unavailable", "Сервис временно недоступен. Попробуйте позже.")
 
 
 class FriendsSource(Protocol):
@@ -18,23 +20,38 @@ class FriendsSource(Protocol):
         ...
 
 
-class StubFriends:
-    """Друзья из настройки FRIENDS_STUB: {"<user_id>": ["<friend_id>", ...]}.
+class _PublicUser(BaseModel):
+    id: uuid.UUID
+    nickname: str
 
-    Дружба взаимная, как в Identity: достаточно указать пару в одну сторону.
-    Пользователь, которого нет в настройке, без друзей.
-    """
 
-    def __init__(self, friends: Mapping[uuid.UUID, Sequence[uuid.UUID]]) -> None:
-        self._friends: dict[uuid.UUID, set[uuid.UUID]] = {}
-        for user_id, friend_ids in friends.items():
-            for friend_id in friend_ids:
-                if friend_id != user_id:
-                    self._friends.setdefault(user_id, set()).add(friend_id)
-                    self._friends.setdefault(friend_id, set()).add(user_id)
+class _FriendList(BaseModel):
+    items: list[_PublicUser]
+
+
+class FriendsClient:
+    def __init__(self, base_url: str, *, client: httpx.AsyncClient | None = None) -> None:
+        self._http = client or InternalClient(base_url=base_url)
+
+    async def aclose(self) -> None:
+        await self._http.aclose()
 
     async def friend_ids(self, user_id: uuid.UUID) -> set[uuid.UUID]:
-        return set(self._friends.get(user_id, ()))
+        path = f"/internal/users/{user_id}/friends"
+        try:
+            response = await self._http.get(path)
+        except httpx.HTTPError:
+            logger.warning("identity-service не ответил на %s", path, exc_info=True)
+            raise ApiError(503, *UNAVAILABLE) from None
+        if response.status_code != 200:
+            logger.error("identity-service ответил %s на %s", response.status_code, path)
+            raise ApiError(503, *UNAVAILABLE)
+        try:
+            friends = _FriendList.model_validate_json(response.content)
+        except ValidationError:
+            logger.error("identity-service вернул неожиданный ответ на %s", path)
+            raise ApiError(503, *UNAVAILABLE) from None
+        return {friend.id for friend in friends.items}
 
 
 def get_friends(request: Request) -> FriendsSource:
