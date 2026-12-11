@@ -68,24 +68,6 @@ uv run --env-file .env uvicorn app.main:create_app --factory --reload
 
 ## Проверки
 
-### Вебхук тестового магазина ЮKassa (#19698)
-
-1. В кабинете ЮKassa создайте или выберите тестовый магазин. Передайте его ID и секретный ключ
-   сервису Ticketing через секреты окружения `YOOKASSA_TEST_SHOP_ID` и `YOOKASSA_TEST_SECRET_KEY`.
-2. На шлюзе стенда направьте `POST /webhooks/payments` в Ticketing без JWT. Ограничьте маршрут
-   [адресами ЮKassa](https://yookassa.ru/developers/using-api/webhooks#ip), проверяя IP на входном
-   прокси. В настройках HTTP-уведомлений тестового магазина укажите
-   `https://<домен-стенда>/webhooks/payments` и выберите `payment.waiting_for_capture`,
-   `payment.succeeded` и `payment.canceled`.
-3. [Проведите тестовый платёж](https://yookassa.ru/developers/payment-acceptance/testing-and-going-live/testing)
-   в том же магазине. Проверьте HTTP 200 в журнале шлюза и строку
-   «Принят тестовый вебхук ЮKassa» с тем же ID платежа в журнале Ticketing.
-
-Обработчик сверяет платёж через API ЮKassa и принимает только объекты с `test: true`.
-Приём уведомления на этом этапе только фиксируется в журнале.
-
-### Автоматические проверки
-
 Тестам нужен Docker: PostgreSQL и RabbitMQ поднимаются через testcontainers.
 
 ```bash
