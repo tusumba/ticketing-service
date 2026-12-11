@@ -4,8 +4,7 @@
 Источник: [архитектура Tusumba](https://ai.nsu.ru/projects/tusumba/wiki/Архитектура),
 раздел «Ticketing & Payments (ticketing_db)».
 
-Настройки продажи и билеты хранятся в `ticket_sales_settings` и `tickets`. Таблицы покупок, платежей
-и статистики запланированы на Спринт 3. Сценарий оплаты описан в [purchase-flow.md](purchase-flow.md).
+Настройки продажи и билеты хранятся в `ticket_sales_settings` и `tickets`. Покупки хранятся в `reservations`, платежи — в `payments`. Статистика продаж запланирована на Спринт 3. Сценарий оплаты описан в [purchase-flow.md](purchase-flow.md).
 Суммы хранятся в копейках (`integer`), валюта - `RUB`.
 
 ## registrations
@@ -74,7 +73,7 @@
 | event_id | uuid | |
 | user_id | uuid | |
 | quantity | integer | |
-| total_amount | integer | |
+| total_amount | bigint | |
 | status | enum (pending, paid, expired, failed) | |
 | idempotency_key | uuid | |
 | expires_at | timestamptz | |
@@ -100,7 +99,7 @@
 | reservation_id | uuid | FK → reservations.id, UNIQUE |
 | provider | text | |
 | provider_payment_id | text, null | UNIQUE |
-| amount | integer | |
+| amount | bigint | |
 | currency | text | |
 | status | enum (created, pending, authorized, succeeded, cancelled, failed) | |
 | confirmation_url | text, null | |

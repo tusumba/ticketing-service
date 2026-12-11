@@ -35,7 +35,9 @@ class Ticket(Base):
         ForeignKey("ticketing.ticket_sales_settings.event_id")
     )
     status: Mapped[str]
-    reservation_id: Mapped[uuid.UUID | None]
+    reservation_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("ticketing.reservations.id"), index=True
+    )
     owner_id: Mapped[uuid.UUID | None]
     code: Mapped[str | None] = mapped_column(unique=True)
     price_amount: Mapped[int | None]

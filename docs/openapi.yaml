@@ -6,7 +6,7 @@ info:
     API сервиса Ticketing & Payments по разделу «Билеты и записи» архитектуры Tusumba.
     Запись на бесплатные мероприятия, мои записи и билеты, список участников,
     кто из друзей идёт на мероприятие.
-    Настройка продажи доступна для платных мероприятий. Покупка билетов описана черновиком (x-draft: true).
+    Для платных мероприятий доступны настройка продажи, создание покупки и чтение её статуса.
     Внешний API доступен через API Gateway. Доступ - зарегистрированный пользователь.
 
     Общие правила:
@@ -358,9 +358,8 @@ paths:
       - $ref: '#/components/parameters/EventId'
     post:
       tags: [sales]
-      x-draft: true
       operationId: createPurchase
-      summary: Купить билеты (черновик)
+      summary: Купить билеты
       description: |
         Резервирует нужное количество билетов в одной транзакции
         (`SELECT ... FOR UPDATE SKIP LOCKED`) на 15 минут, затем создаёт платёж у провайдера
@@ -433,9 +432,8 @@ paths:
   /v1/purchases/{id}:
     get:
       tags: [sales]
-      x-draft: true
       operationId: getPurchase
-      summary: Статус покупки (черновик)
+      summary: Статус покупки
       description: |
         Клиент опрашивает статус после возврата со страницы оплаты, раз в 2 секунды, пока статус `pending`:
         уведомление провайдера может прийти позже возврата пользователя. Доступно только покупателю,
@@ -843,7 +841,16 @@ components:
         quantity:
           type: integer
         total:
-          $ref: '#/components/schemas/Money'
+          type: object
+          required: [amount, currency]
+          properties:
+            amount:
+              type: integer
+              format: int64
+              minimum: 0
+            currency:
+              type: string
+              enum: [RUB]
         confirmation_url:
           type: string
           format: uri

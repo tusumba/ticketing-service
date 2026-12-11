@@ -17,6 +17,10 @@ class Settings(BaseSettings):
     database_echo: bool = False
     rabbitmq_url: SecretStr
     outbox_poll_seconds: float = Field(default=1.0, gt=0)
+    reservation_ttl_minutes: int = Field(default=15, gt=0)
+    payment_shop_id: str | None = None
+    payment_secret_key: SecretStr | None = Field(default=None, repr=False)
+    payment_return_url: str | None = None
     events_url: str = "http://events:8000"
     # Кеш ответов прав Events (tusumba-common); без адреса клиент прав ходит в Events без кеша.
     redis_url: SecretStr | None = None

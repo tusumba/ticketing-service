@@ -1,31 +1,13 @@
 import uuid
 
 import httpx2
-import pytest
-from fastapi import FastAPI
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.clients.events import get_events_client
-from app.clients.permissions import get_permissions_client
 from app.models import Ticket
-from tests.test_participants import FakePermissions, add_participant
-from tests.test_registrations import FakeEvents, auth
-
-
-@pytest.fixture
-def sale(app: FastAPI) -> tuple[FakeEvents, FakePermissions, uuid.UUID, uuid.UUID]:
-    events = FakeEvents()
-    roles = FakePermissions()
-    event = events.add(is_free=False)
-    owner = uuid.uuid4()
-    roles.roles[event] = {owner: "owner"}
-    app.dependency_overrides[get_events_client] = lambda: events
-    app.dependency_overrides[get_permissions_client] = lambda: roles
-    return events, roles, event, owner
-
-
-Sale = tuple[FakeEvents, FakePermissions, uuid.UUID, uuid.UUID]
+from tests.conftest import Sale
+from tests.test_participants import add_participant
+from tests.test_registrations import auth
 
 
 def settings(quantity: int, amount: int = 0, sales_open: bool = True) -> dict[str, object]:
