@@ -1,7 +1,7 @@
 x-service: &service
   build: .
   image: ticketing-service:local
-  environment: &service-env
+  environment:
     SERVICE_NAME: ticketing
     ENVIRONMENT: local
     DATABASE_URL: postgresql+asyncpg://tusumba:tusumba@postgres:5432/tusumba
@@ -45,10 +45,6 @@ services:
 
   app:
     <<: *service
-    environment:
-      <<: *service-env
-      YOOKASSA_TEST_SHOP_ID: ${YOOKASSA_TEST_SHOP_ID:-}
-      YOOKASSA_TEST_SECRET_KEY: ${YOOKASSA_TEST_SECRET_KEY:-}
     ports:
       - "${APP_PORT:-8000}:8000"
     depends_on:
