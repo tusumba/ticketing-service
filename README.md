@@ -62,6 +62,9 @@ uv run --env-file .env uvicorn app.main:create_app --factory --reload
 | `RABBITMQ_URL` | обязательна | адрес RabbitMQ |
 | `EVENTS_URL` | `http://events:8000` | адрес events-service для `/internal` |
 | `REDIS_URL` | пусто | кеш прав на мероприятие; без него права запрашиваются у Events каждый раз |
+| `PAYMENT_SHOP_ID`, `PAYMENT_SECRET_KEY` | пусто | Доступ к магазину ЮKassa для создания платежей. Для ручной проверки используйте тестовый магазин. |
+| `PAYMENT_RETURN_URL` | пусто | Адрес возврата в приложение после оплаты. В адрес можно включить `{purchase_id}`. |
+| `RESERVATION_TTL_MINUTES` | 15 | Срок резерва в минутах. |
 | `FRIENDS_STUB` | `{}` | заглушка друзей до Спринта 3: `{"<user_id>": ["<friend_id>"]}`, дружба взаимная |
 | `JWT_PUBLIC_KEY` | обязательна | публичный ключ Identity в PEM (tusumba-common) |
 | `SERVICE_TOKEN` | обязательна | сервисный токен для `X-Service-Token` (tusumba-common) |

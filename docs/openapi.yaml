@@ -6,7 +6,7 @@ info:
     API сервиса Ticketing & Payments по разделу «Билеты и записи» архитектуры Tusumba.
     Запись на бесплатные мероприятия, мои записи и билеты, список участников,
     кто из друзей идёт на мероприятие.
-    Продажа и покупка билетов описаны черновиком (x-draft: true), реализация в Спринте 3.
+    Для платных мероприятий доступны настройка продажи, создание покупки и чтение её статуса.
     Внешний API доступен через API Gateway. Доступ - зарегистрированный пользователь.
 
     Общие правила:
@@ -30,7 +30,7 @@ tags:
   - name: participants
     description: Участники мероприятия
   - name: sales
-    description: Продажа и покупка билетов (черновик, Спринт 3)
+    description: Настройка продажи и покупка билетов
 paths:
   /v1/events/{id}/registration:
     parameters:
@@ -262,9 +262,8 @@ paths:
       - $ref: '#/components/parameters/EventId'
     get:
       tags: [sales]
-      x-draft: true
       operationId: getTicketSettings
-      summary: Настройки продажи билетов (черновик)
+      summary: Настройки продажи билетов
       description: Доступно всем пользователям, чтобы показать цену и остаток билетов.
       responses:
         '200':
@@ -285,9 +284,8 @@ paths:
                 $ref: '#/components/schemas/Error'
     put:
       tags: [sales]
-      x-draft: true
       operationId: updateTicketSettings
-      summary: Настроить продажу билетов (черновик)
+      summary: Настроить продажу билетов
       description: |
         Доступно владельцу и администратору мероприятия (роль проверяется у events-service).
         При сохранении создаются недостающие строки tickets со статусом available.
@@ -360,9 +358,8 @@ paths:
       - $ref: '#/components/parameters/EventId'
     post:
       tags: [sales]
-      x-draft: true
       operationId: createPurchase
-      summary: Купить билеты (черновик)
+      summary: Купить билеты
       description: |
         Резервирует нужное количество билетов в одной транзакции
         (`SELECT ... FOR UPDATE SKIP LOCKED`) на 15 минут, затем создаёт платёж у провайдера
@@ -435,9 +432,8 @@ paths:
   /v1/purchases/{id}:
     get:
       tags: [sales]
-      x-draft: true
       operationId: getPurchase
-      summary: Статус покупки (черновик)
+      summary: Статус покупки
       description: |
         Клиент опрашивает статус после возврата со страницы оплаты, раз в 2 секунды, пока статус `pending`:
         уведомление провайдера может прийти позже возврата пользователя. Доступно только покупателю,
@@ -682,6 +678,7 @@ components:
         amount:
           type: integer
           minimum: 0
+          format: int32
           example: 50000
         currency:
           type: string
@@ -788,6 +785,7 @@ components:
         quantity:
           type: integer
           minimum: 1
+          maximum: 2147483647
           description: Сколько всего билетов продаётся
         sales_open:
           type: boolean
@@ -843,7 +841,16 @@ components:
         quantity:
           type: integer
         total:
-          $ref: '#/components/schemas/Money'
+          type: object
+          required: [amount, currency]
+          properties:
+            amount:
+              type: integer
+              format: int64
+              minimum: 0
+            currency:
+              type: string
+              enum: [RUB]
         confirmation_url:
           type: string
           format: uri
