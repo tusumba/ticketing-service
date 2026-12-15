@@ -9,11 +9,13 @@ from tusumba_common import install_error_handlers
 from app.api import health, internal, payment_webhooks, v1
 from app.clients.events import EventsClient
 from app.clients.friends import FriendsClient
+from app.clients.payments import PaymentProvider
 from app.clients.permissions import create_permissions_client, create_redis
 from app.db import create_engine, create_sessionmaker
 from app.events import publish_pending
 from app.logging import configure_logging
 from app.middleware import RequestIdMiddleware
+from app.services.payment_fulfillment import expire_reservations
 from app.settings import Settings
 
 
@@ -40,6 +42,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "interval",
                 seconds=settings.outbox_poll_seconds,
                 args=[app.state.sessionmaker, broker],
+                max_instances=1,
+                coalesce=True,
+            )
+            scheduler.add_job(
+                expire_reservations,
+                "interval",
+                minutes=1,
+                args=[app.state.sessionmaker, PaymentProvider(settings)],
                 max_instances=1,
                 coalesce=True,
             )
