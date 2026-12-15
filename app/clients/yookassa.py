@@ -96,10 +96,16 @@ def _invalid_notification() -> ApiError:
     return ApiError(400, "invalid_signature", "Уведомление ЮKassa не прошло проверку.")
 
 
+def notification_payment_id(body: bytes) -> UUID:
+    try:
+        return _Notification.model_validate_json(body).object.id
+    except ValidationError:
+        raise _invalid_notification() from None
+
+
 async def verify_notification(client: httpx.AsyncClient, body: bytes) -> TestPayment:
     try:
-        notification = _Notification.model_validate_json(body)
         # Старое уведомление допустимо: журнал фиксирует текущий статус из API ЮKassa.
-        return await get_payment(client, notification.object.id)
-    except (ValidationError, InvalidTestPaymentError):
+        return await get_payment(client, notification_payment_id(body))
+    except InvalidTestPaymentError:
         raise _invalid_notification() from None

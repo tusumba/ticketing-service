@@ -4,9 +4,11 @@ from uuid import uuid4
 import httpx
 import httpx2
 import pytest
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.payment_webhooks import get_yookassa_client
 from app.clients.yookassa import YOOKASSA_API
+from app.db import get_session
 from app.main import create_app
 from app.settings import Settings
 
@@ -16,7 +18,7 @@ from app.settings import Settings
     [(200, True, 200), (200, False, 400), (404, True, 400), (503, True, 500)],
 )
 async def test_payment_webhook_checks_test_shop(
-    provider_code: int, test_payment: bool, expected_code: int
+    provider_code: int, test_payment: bool, expected_code: int, session: AsyncSession
 ) -> None:
     payment_id = str(uuid4())
     app = create_app(
@@ -39,6 +41,10 @@ async def test_payment_webhook_checks_test_shop(
         ) as client:
             yield client
 
+    async def test_session() -> AsyncIterator[AsyncSession]:
+        yield session
+
+    app.dependency_overrides[get_session] = test_session
     app.dependency_overrides[get_yookassa_client] = provider
     async with httpx2.AsyncClient(
         transport=httpx2.ASGITransport(app=app), base_url="http://ticketing.test"
