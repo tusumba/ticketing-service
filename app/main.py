@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from faststream.rabbit import RabbitBroker
 from tusumba_common import install_error_handlers
 
-from app.api import health, internal, v1
+from app.api import health, internal, payment_webhooks, v1
 from app.clients.events import EventsClient
 from app.clients.friends import StubFriends
 from app.clients.permissions import create_permissions_client, create_redis
@@ -61,4 +61,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health.router)
     app.include_router(v1.router)
     app.include_router(internal.router)
+    app.include_router(payment_webhooks.router)
     return app
