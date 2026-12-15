@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     payment_secret_key: SecretStr | None = Field(default=None, repr=False)
     payment_return_url: str | None = None
     events_url: str = "http://events:8000"
+    yookassa_test_shop_id: str = ""
+    yookassa_test_secret_key: SecretStr = Field(default=SecretStr(""), repr=False)
     # Кеш ответов прав Events (tusumba-common); без адреса клиент прав ходит в Events без кеша.
     redis_url: SecretStr | None = None
     # Заглушка друзей до подключения Identity в Спринте 3: {"<user_id>": ["<friend_id>", ...]}.
