@@ -1,3 +1,4 @@
+import uuid
 from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
 
@@ -11,9 +12,13 @@ from testcontainers.community.postgres import PostgresContainer
 from testcontainers.community.rabbitmq import RabbitMqContainer
 from tusumba_common.testing import generate_keypair
 
+from app.clients.events import get_events_client
+from app.clients.permissions import get_permissions_client
 from app.db import create_engine, get_session
 from app.main import create_app
 from app.settings import Settings
+from tests.test_participants import FakePermissions
+from tests.test_registrations import FakeEvents
 
 SERVICE_DIR = Path(__file__).resolve().parents[1]
 POSTGRES_IMAGE = "postgres:16-alpine"
@@ -102,3 +107,18 @@ async def client(app: FastAPI, session: AsyncSession) -> AsyncIterator[httpx2.As
     transport = httpx2.ASGITransport(app=app)
     async with httpx2.AsyncClient(transport=transport, base_url="http://test") as test_client:
         yield test_client
+
+
+@pytest.fixture
+def sale(app: FastAPI) -> tuple[FakeEvents, FakePermissions, uuid.UUID, uuid.UUID]:
+    events = FakeEvents()
+    roles = FakePermissions()
+    event = events.add(is_free=False)
+    owner = uuid.uuid4()
+    roles.roles[event] = {owner: "owner"}
+    app.dependency_overrides[get_events_client] = lambda: events
+    app.dependency_overrides[get_permissions_client] = lambda: roles
+    return events, roles, event, owner
+
+
+Sale = tuple[FakeEvents, FakePermissions, uuid.UUID, uuid.UUID]
