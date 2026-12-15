@@ -6,6 +6,7 @@ from app.models.registrations import (
     RegistrationStatus,
     Visibility,
 )
+from app.models.tickets import Ticket, TicketSalesSettings
 
 __all__ = [
     "SCHEMA",
@@ -15,5 +16,7 @@ __all__ = [
     "Registration",
     "RegistrationSource",
     "RegistrationStatus",
+    "Ticket",
+    "TicketSalesSettings",
     "Visibility",
 ]
