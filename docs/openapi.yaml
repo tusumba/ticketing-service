@@ -429,7 +429,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-  /v1/events/{id}/sales-stats:
+  /v1/events/{id}/stats/sales:
     parameters:
       - $ref: '#/components/parameters/EventId'
     get:

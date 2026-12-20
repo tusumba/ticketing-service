@@ -15,7 +15,7 @@ async def test_sales_totals(
     client: httpx2.AsyncClient, session: AsyncSession, sale: Sale, private_key: str
 ) -> None:
     _, roles, event, owner = sale
-    url = f"/v1/events/{event}/sales-stats"
+    url = f"/v1/events/{event}/stats/sales"
     headers = auth(private_key, owner)
     empty = await client.get(url, headers=headers)
     assert empty.json() == {
@@ -63,13 +63,13 @@ async def test_sales_totals(
 
 async def test_sales_access(client: httpx2.AsyncClient, sale: Sale, private_key: str) -> None:
     events, roles, event, owner = sale
-    url = f"/v1/events/{event}/sales-stats"
+    url = f"/v1/events/{event}/stats/sales"
     headers = auth(private_key, owner)
     assert (await client.get(url)).status_code == 401
     outsider = uuid.uuid4()
     roles.grant(roles.add_event(), outsider, "owner")
     assert (await client.get(url, headers=auth(private_key, outsider))).status_code == 403
-    missing = await client.get(f"/v1/events/{uuid.uuid4()}/sales-stats", headers=headers)
+    missing = await client.get(f"/v1/events/{uuid.uuid4()}/stats/sales", headers=headers)
     assert missing.status_code == 404
     events.events[event].is_free = True
     assert (await client.get(url, headers=headers)).status_code == 409
@@ -88,6 +88,6 @@ async def test_statistics_unavailable(
 ) -> None:
     _, _, event, owner = sale
     monkeypatch.setattr(session, "execute", AsyncMock(side_effect=ConnectionError()))
-    response = await client.get(f"/v1/events/{event}/sales-stats", headers=auth(private_key, owner))
+    response = await client.get(f"/v1/events/{event}/stats/sales", headers=auth(private_key, owner))
     assert response.status_code == 503
     assert response.json()["error"]["message"] == "Статистика временно недоступна."
