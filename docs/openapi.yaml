@@ -16,6 +16,11 @@ info:
       ответ `items`, `total`, `page`, `size`;
     - платное мероприятие или бесплатное, определяет `is_free` из `GET /internal/events/{id}`
       events-service; цена покупки берётся из настроек продажи (`ticket_sales_settings`).
+
+    **Внутренние вызовы** (`/internal`, сервисный токен в заголовке `X-Service-Token`, #18886;
+    шлюз эти пути не проксирует):
+    - `GET /internal/events/stats` - Events собирает участников и продажи по мероприятиям
+      для статистики секции (#18105).
   x-task: https://ai.nsu.ru/issues/18892
 externalDocs:
   description: Архитектура Tusumba
@@ -31,6 +36,8 @@ tags:
     description: Участники мероприятия
   - name: sales
     description: Настройка продажи и покупка билетов
+  - name: internal
+    description: Внутренние вызовы для других сервисов, снаружи недоступны
 paths:
   /v1/events/{id}/registration:
     parameters:
@@ -554,6 +561,52 @@ paths:
                 $ref: '#/components/schemas/Error'
         '500':
           description: Ошибка БД или провайдера. Провайдер повторит уведомление. При откате БД успешное списание остаётся в силе.
+  /internal/events/stats:
+    get:
+      tags: [internal]
+      operationId: getEventStatsInternal
+      summary: Участники и продажи по мероприятиям
+      description: |
+        Events собирает статистику секции (#18105) по мероприятиям секции.
+        Участники считаются как в `GET /v1/events/{id}/participants`: бесплатные записи
+        и записи по купленному билету. Продажи - как в `GET /v1/events/{id}/stats/sales`:
+        только оплаченные покупки (`paid`) по цене на момент покупки.
+        Ответ - по одному элементу на каждый запрошенный id в порядке запроса, повторы
+        не дублируются. Мероприятие без записей и продаж - нули: Ticketing не проверяет,
+        существует ли мероприятие и бесплатное ли оно, это знает Events.
+      security:
+        - ServiceToken: []
+      parameters:
+        - name: event_id
+          in: query
+          required: true
+          description: Идентификаторы мероприятий, параметр повторяется (`?event_id=...&event_id=...`)
+          style: form
+          explode: true
+          schema:
+            type: array
+            minItems: 1
+            maxItems: 100
+            items:
+              type: string
+              format: uuid
+      responses:
+        '200':
+          description: Показатели мероприятий
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventStatsList'
+        '403':
+          $ref: '#/components/responses/ServiceTokenInvalid'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '503':
+          description: '`sales_stats_unavailable` - «Статистика временно недоступна.»'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /internal/purchases/{id}/ticket-codes:
     get:
       operationId: getPurchasedTicketCodesInternal
@@ -612,6 +665,7 @@ components:
       type: apiKey
       in: header
       name: X-Service-Token
+      description: Сервисный токен для путей /internal (#18886), значение из переменной окружения.
   parameters:
     EventId:
       name: id
@@ -666,6 +720,16 @@ components:
             error:
               code: forbidden
               message: Недостаточно прав.
+    ServiceTokenInvalid:
+      description: '`forbidden` - нет сервисного токена или он неверный.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: forbidden
+              message: Доступ запрещён
     EventNotFound:
       description: '`event_not_found` - мероприятие не найдено или недоступно (текст как в Events, #18113).'
       content:
@@ -956,6 +1020,42 @@ components:
             currency:
               type: string
               enum: [RUB]
+    EventStats:
+      type: object
+      description: Показатели одного мероприятия для статистики секции
+      required: [event_id, participants, tickets_sold, revenue]
+      properties:
+        event_id:
+          type: string
+          format: uuid
+        participants:
+          type: integer
+          minimum: 0
+          description: Бесплатные записи и записи по купленному билету
+        tickets_sold:
+          type: integer
+          minimum: 0
+        revenue:
+          type: object
+          required: [amount, currency]
+          properties:
+            amount:
+              type: integer
+              format: int64
+              minimum: 0
+              description: Сумма оплаченных покупок в копейках
+              example: 100000
+            currency:
+              type: string
+              enum: [RUB]
+    EventStatsList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventStats'
     PurchaseRequest:
       type: object
       required: [quantity]

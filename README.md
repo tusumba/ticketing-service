@@ -20,6 +20,8 @@
 
 Внешний: `GET` и `PUT /v1/events/{id}/ticket-settings`, `POST /v1/events/{id}/purchases`, `GET /v1/purchases/{id}`, `GET /v1/me/tickets`, `GET /v1/tickets/{id}`, `PUT` и `DELETE /v1/events/{id}/registration`, `GET /v1/me/registrations`, `GET /v1/events/{id}/participants`, `GET /v1/events/{id}/friends-going`, `GET /v1/events/{id}/stats/sales`. Webhook провайдера: `POST /webhooks/payments`.
 
+Внутренний (с `X-Service-Token`): `GET /internal/events/stats` - участники и продажи по мероприятиям для статистики секции в events-service (#19707).
+
 События в брокер: `TicketPurchased`, `RegistrationChanged`.
 
 Зависит от: `events-service` (права пользователя на мероприятии), `identity-service` (друзья).
