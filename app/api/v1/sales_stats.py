@@ -23,7 +23,7 @@ class SalesStats(BaseModel):
     revenue: Total
 
 
-@router.get("/events/{id}/sales-stats", operation_id="getSalesStats")
+@router.get("/events/{id}/stats/sales", operation_id="getSalesStats")
 async def get_sales_stats(
     id: uuid.UUID,
     user_id: CurrentUserId,

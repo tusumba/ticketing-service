@@ -15,3 +15,12 @@ def test_database_url_is_hidden_in_repr() -> None:
         rabbitmq_url="amqp://user:secret@localhost/",
     )
     assert "secret" not in repr(settings)
+
+
+def test_identity_url_from_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("IDENTITY_URL", "http://identity-test:8000")
+    settings = Settings(
+        database_url="postgresql+asyncpg://localhost/tusumba",
+        rabbitmq_url="amqp://localhost",
+    )
+    assert settings.identity_url == "http://identity-test:8000"

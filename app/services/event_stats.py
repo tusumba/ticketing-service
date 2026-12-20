@@ -17,7 +17,7 @@ async def event_stats(session: AsyncSession, event_ids: list[uuid.UUID]) -> list
     """Показатели в порядке запроса, повторные id не дублируются; нет записей и продаж - нули.
 
     Участники считаются так же, как в GET /v1/events/{id}/participants: все записи мероприятия,
-    бесплатные и по купленному билету. Продажи - как в GET /v1/events/{id}/sales-stats:
+    бесплатные и по купленному билету. Продажи - как в GET /v1/events/{id}/stats/sales:
     только покупки в статусе paid по цене на момент покупки.
     """
     ids = list(dict.fromkeys(event_ids))

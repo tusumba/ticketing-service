@@ -41,7 +41,7 @@ Python 3.12, FastAPI, SQLAlchemy 2 (async), Alembic, PostgreSQL 16, RabbitMQ (Fa
 - признак `is_free`, дату и статус мероприятия сервис берёт у events-service (`GET /internal/events/{id}`); мероприятие прошло, если его дата раньше сегодняшней по Новосибирску или статус `held`, `not_held`;
 - после создания, изменения или отмены записи в брокер через outbox уходит `RegistrationChanged`;
 - `GET /v1/events/{id}/participants` - участники мероприятия в порядке записи, видят владелец и администратор, остальные получают 403; у анонимного участника `user_id` равен null (#19052). Роль проверяется через `PermissionsClient` из tusumba-common, ответ Events кешируется в Redis.
-- `GET /v1/events/{id}/friends-going` - друзья пользователя с записью «Пойду», «Интересно» или купленным билетом, в порядке записи; анонимные записи не показываются, нет друзей или никто не идёт - пустой список. Друзья пока берутся из заглушки `FRIENDS_STUB`, подключение к `GET /internal/users/{id}/friends` в Identity - в Спринте 3: клиент Identity реализует протокол `FriendsSource` из `app/clients/friends.py`.
+- `GET /v1/events/{id}/friends-going` получает подтверждённых друзей текущего пользователя из `GET /internal/users/{id}/friends` в Identity. Возвращает их записи «Пойду» и «Интересно» с видимостью `public` и `friends_only`, включая записи с источником `ticket`. Если подходящих друзей нет, список пуст. Ошибка Identity возвращается как `503 service_unavailable`.
 
 Продажа и покупка билетов - в следующих задачах.
 
@@ -63,6 +63,7 @@ uv run --env-file .env uvicorn app.main:create_app --factory --reload
 | `DATABASE_URL` | обязательна | `postgresql+asyncpg://user:password@host:5432/db` |
 | `RABBITMQ_URL` | обязательна | адрес RabbitMQ |
 | `EVENTS_URL` | `http://events:8000` | адрес events-service для `/internal` |
+| `IDENTITY_URL` | `http://identity:8000` | адрес identity-service для `/internal` |
 | `REDIS_URL` | пусто | кеш прав на мероприятие; без него права запрашиваются у Events каждый раз |
 | `PAYMENT_SHOP_ID`, `PAYMENT_SECRET_KEY` | пусто | Доступ к магазину ЮKassa для создания платежей. Для ручной проверки используйте тестовый магазин. |
 | `PAYMENT_RETURN_URL` | пусто | Адрес возврата в приложение после оплаты. В адрес можно включить `{purchase_id}`. |
@@ -72,6 +73,24 @@ uv run --env-file .env uvicorn app.main:create_app --factory --reload
 | `SERVICE_TOKEN` | обязательна | сервисный токен для `X-Service-Token` (tusumba-common) |
 
 ## Проверки
+
+### Вебхук тестового магазина ЮKassa (#19698)
+
+1. В кабинете ЮKassa создайте или выберите тестовый магазин. Передайте его ID и секретный ключ
+   сервису Ticketing через секреты окружения `YOOKASSA_TEST_SHOP_ID` и `YOOKASSA_TEST_SECRET_KEY`.
+2. На шлюзе стенда направьте `POST /webhooks/payments` в Ticketing без JWT. Ограничьте маршрут
+   [адресами ЮKassa](https://yookassa.ru/developers/using-api/webhooks#ip), проверяя IP на входном
+   прокси. В настройках HTTP-уведомлений тестового магазина укажите
+   `https://<домен-стенда>/webhooks/payments` и выберите `payment.waiting_for_capture`,
+   `payment.succeeded` и `payment.canceled`.
+3. [Проведите тестовый платёж](https://yookassa.ru/developers/payment-acceptance/testing-and-going-live/testing)
+   в том же магазине. Проверьте HTTP 200 в журнале шлюза и строку
+   «Принят тестовый вебхук ЮKassa» с тем же ID платежа в журнале Ticketing.
+
+Обработчик сверяет платёж через API ЮKassa и принимает только объекты с `test: true`.
+Приём уведомления на этом этапе только фиксируется в журнале.
+
+### Автоматические проверки
 
 Тестам нужен Docker: PostgreSQL и RabbitMQ поднимаются через testcontainers.
 

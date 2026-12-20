@@ -436,7 +436,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-  /v1/events/{id}/sales-stats:
+  /v1/events/{id}/stats/sales:
     parameters:
       - $ref: '#/components/parameters/EventId'
     get:
@@ -553,7 +553,7 @@ paths:
       description: |
         Events собирает статистику секции (#18105) по мероприятиям секции.
         Участники считаются как в `GET /v1/events/{id}/participants`: бесплатные записи
-        и записи по купленному билету. Продажи - как в `GET /v1/events/{id}/sales-stats`:
+        и записи по купленному билету. Продажи - как в `GET /v1/events/{id}/stats/sales`:
         только оплаченные покупки (`paid`) по цене на момент покупки.
         Ответ - по одному элементу на каждый запрошенный id в порядке запроса, повторы
         не дублируются. Мероприятие без записей и продаж - нули: Ticketing не проверяет,
