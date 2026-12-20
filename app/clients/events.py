@@ -10,6 +10,8 @@ from fastapi import Depends, Request
 from pydantic import BaseModel, ValidationError
 from tusumba_common import ApiError, InternalClient
 
+from app.schemas.tickets import TicketEvent
+
 logger = logging.getLogger(__name__)
 
 EVENT_NOT_FOUND = ("event_not_found", "Мероприятие недоступно.")
@@ -47,6 +49,17 @@ class EventsClient:
         await self._http.aclose()
 
     async def get_event(self, event_id: uuid.UUID) -> EventInfo:
+        return await self._get_event(event_id, EventInfo)
+
+    async def get_ticket_event(self, event_id: uuid.UUID) -> TicketEvent | None:
+        try:
+            return await self._get_event(event_id, TicketEvent)
+        except ApiError as exc:
+            if exc.status_code == 404:
+                return None
+            raise
+
+    async def _get_event[T: BaseModel](self, event_id: uuid.UUID, model: type[T]) -> T:
         path = f"/internal/events/{event_id}"
         try:
             response = await self._http.get(path)
@@ -60,7 +73,7 @@ class EventsClient:
             logger.error("events-service ответил %s на %s", response.status_code, path)
             raise ApiError(503, *UNAVAILABLE)
         try:
-            return EventInfo.model_validate_json(response.content)
+            return model.model_validate_json(response.content)
         except ValidationError:
             logger.error("events-service вернул неожиданный ответ на %s", path)
             raise ApiError(503, *UNAVAILABLE) from None

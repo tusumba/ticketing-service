@@ -177,12 +177,20 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '422':
           $ref: '#/components/responses/ValidationError'
+        '503':
+          description: Список билетов временно недоступен.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /v1/tickets/{id}:
     get:
       tags: [tickets]
       operationId: getTicket
       summary: Билет
-      description: Билет доступен только его владельцу. Чужой билет возвращает 404, чтобы не раскрывать его существование.
+      description: |
+        Билет доступен только его владельцу. Чужой билет возвращает 404, чтобы не раскрывать его существование.
+        Поле `code` используется для построения QR-кода. Если мероприятие удалено, `event` равен null.
       parameters:
         - name: id
           in: path
@@ -197,11 +205,19 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Ticket'
+                $ref: '#/components/schemas/TicketDetail'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
           description: '`ticket_not_found` - билет не найден.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '503':
+          description: Билет временно недоступен.
           content:
             application/json:
               schema:
@@ -591,6 +607,53 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /internal/purchases/{id}/ticket-codes:
+    get:
+      operationId: getPurchasedTicketCodesInternal
+      summary: Коды проданных билетов для письма покупателю
+      security:
+        - ServiceToken: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: user_id
+          in: query
+          required: true
+          description: Владелец оплаченной покупки и билетов
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Коды билетов из оплаченной покупки
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum: [no-store]
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [id, code]
+                  properties:
+                    id:
+                      type: string
+                      format: uuid
+                    code:
+                      type: string
+        '403':
+          description: Неверный или отсутствующий сервисный токен
+        '404':
+          description: purchase_not_found
+        '422':
+          description: Некорректный UUID покупки или пользователя
 components:
   securitySchemes:
     BearerAuth:
@@ -807,6 +870,30 @@ components:
         purchased_at:
           type: string
           format: date-time
+    TicketDetail:
+      allOf:
+        - $ref: '#/components/schemas/Ticket'
+        - type: object
+          required: [event]
+          properties:
+            event:
+              anyOf:
+                - $ref: '#/components/schemas/TicketEvent'
+                - type: 'null'
+    TicketEvent:
+      type: object
+      required: [id, title, date, place_address]
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        date:
+          type: string
+          format: date
+        place_address:
+          type: string
     TicketPage:
       type: object
       required: [items, total, page, size]
