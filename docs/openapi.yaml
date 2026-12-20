@@ -429,6 +429,43 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /v1/events/{id}/stats/sales:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    get:
+      tags: [sales]
+      operationId: getSalesStats
+      summary: Статистика продаж платного мероприятия
+      description: Доступно владельцу и администратору мероприятия. Учитываются только оплаченные покупки.
+      responses:
+        '200':
+          description: Количество проданных билетов и выручка. При отсутствии продаж оба показателя равны нулю.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SalesStats'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/EventNotFound'
+        '409':
+          description: '`event_is_free` — мероприятие бесплатное.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '503':
+          description: |
+            `sales_stats_unavailable` — «Статистика временно недоступна.»
+            `service_unavailable` — «Не удалось загрузить данные. Попробуйте позже.»
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /v1/purchases/{id}:
     get:
       tags: [sales]
@@ -806,6 +843,28 @@ components:
           description: Сколько билетов можно купить сейчас (status = available)
         sales_open:
           type: boolean
+    SalesStats:
+      type: object
+      required: [event_id, tickets_sold, revenue]
+      properties:
+        event_id:
+          type: string
+          format: uuid
+        tickets_sold:
+          type: integer
+          minimum: 0
+        revenue:
+          type: object
+          required: [amount, currency]
+          properties:
+            amount:
+              type: integer
+              minimum: 0
+              description: Сумма оплаченных покупок в копейках
+              example: 100000
+            currency:
+              type: string
+              enum: [RUB]
     PurchaseRequest:
       type: object
       required: [quantity]
